@@ -35,7 +35,14 @@ Right-click the tray icon to open the menu. The icon stays faded until Scribetra
 ### ElevenLabs
 
 1. Create an API key in your [ElevenLabs account](https://elevenlabs.io/app/sign-up), under Developers, API Keys.
-2. Restrict the key to Speech to Text. Add User Read permission if you want monthly credit usage in the tray menu.
+   Turn on **Restrict Key**.
+
+   <img src="docs/media/elevenlabs-create-key.png" alt="ElevenLabs Create API Key dialog with Restrict Key enabled" width="420">
+
+2. Set **Speech to Text** to Access. Set **User** to Access as well if you want monthly credit usage in the tray menu. Leave everything else at No Access.
+
+   <img src="docs/media/elevenlabs-permissions.png" alt="ElevenLabs key permissions with Speech to Text and User set to Access" width="420">
+
 3. Choose **Set API key…** in the tray menu, enter the key in `api_key = "..."`, and save the file. Keep `provider = "elevenlabs"`.
 
 You can also set `ELEVENLABS_API_KEY`, which takes precedence over the saved key.
