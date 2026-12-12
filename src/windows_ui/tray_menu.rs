@@ -416,7 +416,11 @@ fn build_tray_menu(
         .is_some_and(|name| name.trim().eq_ignore_ascii_case("auto"));
     if settings.microphone_auto_available {
         let auto_id = take_menu_id(&mut next_dynamic_id)?;
-        let label = match settings.last_microphone.as_deref() {
+        let shown = settings
+            .active_microphone
+            .as_deref()
+            .or(settings.last_microphone.as_deref());
+        let label = match shown {
             Some(device) if auto_selected => format!("Auto ({})", truncate_menu_label(device)),
             _ => "Auto".to_owned(),
         };

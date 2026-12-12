@@ -113,6 +113,7 @@ pub(crate) fn make_ui_settings(
         selected_microphone: config.microphone.clone(),
         microphone_auto_available: !config.microphone_priority.is_empty(),
         last_microphone,
+        active_microphone: None,
         microphones,
         prefix_enabled: config.prefix_enabled,
         auto_enter: config.auto_enter,

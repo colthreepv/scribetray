@@ -136,6 +136,8 @@ pub struct UiSettings {
     pub microphone_auto_available: bool,
     /// Device used by the most recent recording, shown next to "Auto".
     pub last_microphone: Option<String>,
+    /// Device opened by the recording in progress; the UI owns this value.
+    pub active_microphone: Option<String>,
     pub toggle_hotkey: Hotkey,
     pub cancel_hotkey: Hotkey,
     pub push_to_talk: bool,
@@ -182,6 +184,7 @@ impl Default for UiSettings {
             selected_microphone: None,
             microphone_auto_available: false,
             last_microphone: None,
+            active_microphone: None,
             microphones: Vec::new(),
             prefix_enabled: true,
             auto_enter: false,
@@ -274,6 +277,10 @@ pub enum UiCommand {
     SetUsage(Option<UsageSnapshot>),
     UpdateHistory(Vec<HistoryMenuItem>, Option<String>),
     SetRecording(bool),
+    /// Device opened for the recording that is starting; `None` drops it on cancel.
+    SetActiveMicrophone(Option<String>),
+    /// Current input endpoints, re-read after a Windows device change.
+    SetMicrophones(Vec<String>),
     /// Live input level for the overlay waveform; `None` when not capturing.
     SetLevelMeter(Option<crate::audio::LevelMeter>),
     /// Number of transcriptions currently in flight, including history retries.

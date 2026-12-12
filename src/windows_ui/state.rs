@@ -75,7 +75,14 @@ impl UiState {
                 if cancel_changed && self.recording {
                     self.unregister_cancel();
                 }
-                self.settings = *settings;
+                // The main loop keeps an older copy of the microphone labels; the UI
+                // receives fresher values through recording and history commands.
+                let mut settings = *settings;
+                settings.active_microphone = self.settings.active_microphone.take();
+                if self.settings.last_microphone.is_some() {
+                    settings.last_microphone = self.settings.last_microphone.take();
+                }
+                self.settings = settings;
                 if size_changed {
                     self.overlay_levels.fill(0.0);
                     self.overlay_shown.fill(0.0);
@@ -118,7 +125,17 @@ impl UiState {
                 }
             }
             UiCommand::SetRecording(recording) => {
+                if !recording && let Some(device) = self.settings.active_microphone.take() {
+                    self.settings.last_microphone = Some(device);
+                }
                 self.set_recording(recording);
+                self.refresh_tray();
+            }
+            UiCommand::SetActiveMicrophone(device) => {
+                self.settings.active_microphone = device;
+            }
+            UiCommand::SetMicrophones(microphones) => {
+                self.settings.microphones = microphones;
                 self.refresh_tray();
             }
             UiCommand::SetLevelMeter(meter) => {

@@ -357,6 +357,7 @@ pub(crate) fn start_recording(
     };
 
     let level_meter = recorder.level_meter();
+    let device = capture.device.clone();
     let caret = target.caret;
     info!(
         "recording started; transcription mode={}; caret method={:?}",
@@ -378,6 +379,7 @@ pub(crate) fn start_recording(
         next_caret_refresh: Instant::now(),
     });
     *done_until = None;
+    let _ = ui.send(UiCommand::SetActiveMicrophone(Some(device)));
     let _ = ui.send(UiCommand::SetRecording(true));
     let _ = ui.send(UiCommand::SetLevelMeter(Some(level_meter)));
     play_cue(config.sounds, Cue::Normal);

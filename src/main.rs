@@ -9,6 +9,7 @@ mod broadcast;
 mod autostart;
 mod config;
 mod delivery;
+mod device_watch;
 mod dictation;
 mod feedback;
 mod history;
@@ -73,6 +74,8 @@ fn run() -> Result<(), String> {
         }
     }
     let history = History::open().map_err(|error| error.to_string())?;
+    // Register before enumerating so an endpoint created meanwhile is not missed.
+    let device_changes = device_watch::start();
     let microphones = match AudioRecorder::input_device_names() {
         Ok(microphones) => microphones,
         Err(error) => {
@@ -148,6 +151,12 @@ fn run() -> Result<(), String> {
         while let Ok(finished) = subscription_rx.try_recv() {
             subscription_cache.apply_finished(finished, &ui);
         }
+        if let Some(changes) = &device_changes
+            && changes.try_recv().is_ok()
+        {
+            while changes.try_recv().is_ok() {}
+            refresh_microphones(&mut ui_settings, &ui);
+        }
 
         let recorder_failed = active.as_ref().is_some_and(|recording| {
             recording.config.provider == Provider::Openai && recording.recorder.has_failed()
@@ -203,6 +212,24 @@ fn run() -> Result<(), String> {
     }
     info!("Scribetray stopped");
     Ok(())
+}
+
+/// Re-reads input endpoints after Windows reports a change and updates the menu.
+/// The recording in progress keeps its device.
+fn refresh_microphones(ui_settings: &mut UiSettings, ui: &UiRuntime) {
+    let microphones = match AudioRecorder::input_device_names() {
+        Ok(microphones) => microphones,
+        Err(error) => {
+            warn!("could not re-read input devices: {error}");
+            return;
+        }
+    };
+    if microphones == ui_settings.microphones {
+        return;
+    }
+    info!("input devices changed: {microphones:?}");
+    ui_settings.microphones = microphones.clone();
+    let _ = ui.send(UiCommand::SetMicrophones(microphones));
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -282,6 +309,7 @@ fn handle_ui_event(
         UiEvent::CancelRecord => {
             if active.take().is_some() {
                 info!("recording cancelled");
+                let _ = ui.send(UiCommand::SetActiveMicrophone(None));
                 let _ = ui.send(UiCommand::SetRecording(false));
                 let _ = ui.send(UiCommand::SetLevelMeter(None));
                 let _ = ui.hide_caret_anchor();
